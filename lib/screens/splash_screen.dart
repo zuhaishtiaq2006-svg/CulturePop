@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'main_navigation_screen.dart';
+import 'auth_gate.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -133,7 +133,7 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
-            const MainNavigationScreen(),
+            const AuthGate(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: animation,
@@ -164,238 +164,288 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF0B0F19) : const Color(0xFFFBF8F2),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // 1. TOP BRAND HEADER + SKIP ACTION
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-              child: FadeTransition(
-                opacity: _fadeHeader,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Brand Logo + Title
-                    Row(
-                      children: [
-                        Container(
-                          width: 26,
-                          height: 26,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFE76F51),
-                              width: 2.2,
-                            ),
-                          ),
-                          child: Center(
-                            child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: Color(0xFFE76F51),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'CulturePop',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF161F38),
-                            letterSpacing: -0.4,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Skip Button
-                    GestureDetector(
-                      onTap: _navigateToHome,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF161F38).withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Text(
-                          'Skip',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF64748B),
-                          ),
-                        ),
-                      ),
-                    ),
+      body: Stack(
+        children: [
+          // Soft ambient bokeh glow background
+          Positioned(
+            top: -90,
+            right: -70,
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFFE76F51).withValues(alpha: isDark ? 0.2 : 0.16),
+                    Colors.transparent,
                   ],
                 ),
               ),
             ),
-
-            // 2. PAGEVIEW: 2 ONBOARDING SCREENS
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const BouncingScrollPhysics(),
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPage = index;
-                  });
-                },
-                children: [
-                  _buildScreenOne(size),
-                  _buildScreenTwo(size),
-                ],
+          ),
+          Positioned(
+            top: size.height * 0.32,
+            left: -95,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFFF4A261).withValues(alpha: isDark ? 0.14 : 0.15),
+                    Colors.transparent,
+                  ],
+                ),
               ),
             ),
-
-            // 3. TWO INTERACTIVE DOTS (Active Pill + Inactive Dot)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      _pageController.animateToPage(
-                        0,
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.easeOutCubic,
-                      );
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOutCubic,
-                      width: _currentPage == 0 ? 22 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: _currentPage == 0
-                            ? const Color(0xFFE76F51)
-                            : const Color(0xFFCBD5E1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  GestureDetector(
-                    onTap: () {
-                      _pageController.animateToPage(
-                        1,
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.easeOutCubic,
-                      );
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOutCubic,
-                      width: _currentPage == 1 ? 22 : 7,
-                      height: 7,
-                      decoration: BoxDecoration(
-                        color: _currentPage == 1
-                            ? const Color(0xFFE76F51)
-                            : const Color(0xFFCBD5E1),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ),
-                ],
+          ),
+          Positioned(
+            bottom: -70,
+            right: -50,
+            child: Container(
+              width: 220,
+              height: 220,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFF2A9D8F).withValues(alpha: isDark ? 0.16 : 0.12),
+                    Colors.transparent,
+                  ],
+                ),
               ),
             ),
+          ),
 
-            // 4. SUB-TAG (MADE FOR THE CURIOUS)
-            Text(
-              _currentPage == 0 ? 'MADE FOR THE CURIOUS' : 'YOUR PASSPORT AWAITS',
-              style: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF94A3B8),
-                letterSpacing: 2.2,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // 5. PRIMARY ACTION BUTTON WITH GRADIENT & PULSE
-            FadeTransition(
-              opacity: _fadeButton,
-              child: SlideTransition(
-                position: _slideButton,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 26.0),
-                  child: ScaleTransition(
-                    scale: _pulseScale,
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFE76F51), Color(0xFFF4A261)],
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                          ),
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFE76F51).withValues(alpha: 0.38),
-                              blurRadius: 18,
-                              offset: const Offset(0, 7),
+          SafeArea(
+            child: Column(
+              children: [
+                // 1. TOP BRAND HEADER + SKIP ACTION
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+                  child: FadeTransition(
+                    opacity: _fadeHeader,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 30,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFFE76F51), Color(0xFFF4A261)],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFFE76F51).withValues(alpha: 0.3),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.public_rounded,
+                                  size: 17,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Text(
+                              'CulturePop',
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                                color: isDark ? Colors.white : const Color(0xFF161F38),
+                                letterSpacing: -0.4,
+                              ),
                             ),
                           ],
                         ),
-                        child: ElevatedButton(
-                          onPressed: _onNextPressed,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: Colors.white,
-                            shadowColor: Colors.transparent,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(28),
+
+                        // Skip Button
+                        GestureDetector(
+                          onTap: _navigateToHome,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.1)
+                                  : Colors.white.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.12)
+                                    : const Color(0xFFE7E0D4),
+                              ),
+                            ),
+                            child: Text(
+                              'Skip',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+                              ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                _currentPage == 0
-                                    ? 'CONTINUE TOUR'
-                                    : 'START YOUR WORLD TOUR',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // 2. PAGEVIEW: 2 ONBOARDING SCREENS
+                Expanded(
+                  child: PageView(
+                    controller: _pageController,
+                    physics: const BouncingScrollPhysics(),
+                    onPageChanged: (index) {
+                      setState(() {
+                        _currentPage = index;
+                      });
+                    },
+                    children: [
+                      _buildScreenOne(size),
+                      _buildScreenTwo(size),
+                    ],
+                  ),
+                ),
+
+                // 3. TWO INTERACTIVE DOTS
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(2, (index) {
+                      final active = _currentPage == index;
+                      return GestureDetector(
+                        onTap: () {
+                          _pageController.animateToPage(
+                            index,
+                            duration: const Duration(milliseconds: 350),
+                            curve: Curves.easeOutCubic,
+                          );
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          curve: Curves.easeOutCubic,
+                          margin: const EdgeInsets.symmetric(horizontal: 3.5),
+                          width: active ? 24 : 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: active
+                                ? const Color(0xFFE76F51)
+                                : (isDark
+                                    ? const Color(0xFF334155)
+                                    : const Color(0xFFD6CEC2)),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+
+                // 4. SUB-TAG
+                Text(
+                  _currentPage == 0
+                      ? 'MADE FOR THE CURIOUS'
+                      : 'YOUR PASSPORT AWAITS',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF94A3B8),
+                    letterSpacing: 2.2,
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // 5. PRIMARY ACTION BUTTON WITH GRADIENT & PULSE
+                FadeTransition(
+                  opacity: _fadeButton,
+                  child: SlideTransition(
+                    position: _slideButton,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 26.0),
+                      child: ScaleTransition(
+                        scale: _pulseScale,
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFE76F51), Color(0xFFF4A261)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              borderRadius: BorderRadius.circular(28),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFFE76F51).withValues(alpha: 0.38),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 7),
+                                ),
+                              ],
+                            ),
+                            child: ElevatedButton(
+                              onPressed: _onNextPressed,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: Colors.white,
+                                shadowColor: Colors.transparent,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(28),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              const Icon(Icons.arrow_forward_rounded, size: 18),
-                            ],
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _currentPage == 0
+                                        ? 'CONTINUE TOUR'
+                                        : 'START YOUR WORLD TOUR',
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(Icons.arrow_forward_rounded, size: 18),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
 
-            // 6. ACADEMIC CREDITS AT BOTTOM
-            const Padding(
-              padding: EdgeInsets.only(top: 14.0, bottom: 10.0),
-              child: Text(
-                'COMSATS University Islamabad • Sahiwal Campus',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFFA0AEC0),
+                // 6. CLEAN BRAND FOOTER
+                const Padding(
+                  padding: EdgeInsets.only(top: 14.0, bottom: 12.0),
+                  child: Text(
+                    '25 Countries • Authentic Recipes • Real Pronunciation',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF94A3B8),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -501,44 +551,49 @@ class _SplashScreenState extends State<SplashScreen>
           opacity: _fadeText,
           child: SlideTransition(
             position: _slideText,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 26.0),
-              child: Column(
-                children: [
-                  Text(
-                    'CulturePop',
-                    style: TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF161F38),
-                      letterSpacing: -0.8,
-                      height: 1.1,
-                    ),
+            child: Builder(
+              builder: (context) {
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 26.0),
+                  child: Column(
+                    children: [
+                      Text(
+                        'CulturePop',
+                        style: TextStyle(
+                          fontSize: 34,
+                          fontWeight: FontWeight.w900,
+                          color: isDark ? Colors.white : const Color(0xFF161F38),
+                          letterSpacing: -0.8,
+                          height: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Explore the world without\ntraveling',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                          color: isDark ? Colors.white : const Color(0xFF161F38),
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Little discoveries. Meaningful connections.\nA whole world to fall in love with.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          height: 1.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: 10),
-                  Text(
-                    'Explore the world without\ntraveling',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF161F38),
-                      height: 1.25,
-                    ),
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Little discoveries. Meaningful connections.\nA whole world to fall in love with.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF64748B),
-                      height: 1.5,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ),
@@ -649,44 +704,49 @@ class _SplashScreenState extends State<SplashScreen>
         const Spacer(flex: 1),
 
         // Screen 2 Typography Content
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 26.0),
-          child: Column(
-            children: [
-              Text(
-                'Cultural Journey',
-                style: TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF161F38),
-                  letterSpacing: -0.8,
-                  height: 1.1,
-                ),
+        Builder(
+          builder: (context) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 26.0),
+              child: Column(
+                children: [
+                  Text(
+                    'Cultural Journey',
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      color: isDark ? Colors.white : const Color(0xFF161F38),
+                      letterSpacing: -0.8,
+                      height: 1.1,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Collect stamps, taste flavors\n& master traditions',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : const Color(0xFF161F38),
+                      height: 1.25,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'From Tokyo to Rome, Cairo to Sydney.\nDiscover 25 iconic nations at your own pace.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      height: 1.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-              SizedBox(height: 10),
-              Text(
-                'Collect stamps, taste flavors\n& master traditions',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF161F38),
-                  height: 1.25,
-                ),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'From Tokyo to Rome, Istanbul to Rio de Janeiro.\nDiscover 9 iconic nations at your own pace.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Color(0xFF64748B),
-                  height: 1.5,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
 
         const SizedBox(height: 12),
