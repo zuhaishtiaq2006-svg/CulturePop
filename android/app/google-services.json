@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "316026204823",
+    "project_id": "culturepop-f955f",
+    "storage_bucket": "culturepop-f955f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:316026204823:android:a75e5a6079d32026682fd2",
+        "android_client_info": {
+          "package_name": "com.comsats.culturepop.culturepop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCLxmXiNyMHlNOfeCGk5RcpDaq097jL5Z4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

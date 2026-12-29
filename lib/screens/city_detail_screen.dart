@@ -129,23 +129,27 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
                       children: [
                         Row(
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: country.primaryColor,
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '${country.flagEmoji} ${country.name.toUpperCase()}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.0,
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: country.primaryColor,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '${country.flagEmoji} ${country.name.toUpperCase()}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.0,
+                                  ),
                                 ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
@@ -491,13 +495,17 @@ class _CityDetailScreenState extends State<CityDetailScreen> {
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              'NEIGHBORHOOD VIBE & ATMOSPHERE',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w900,
-                                color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E6091),
-                                letterSpacing: 1.0,
+                            Expanded(
+                              child: Text(
+                                'NEIGHBORHOOD VIBE & ATMOSPHERE',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                  color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E6091),
+                                  letterSpacing: 1.0,
+                                ),
                               ),
                             ),
                           ],

@@ -2,18 +2,34 @@ import 'package:flutter/material.dart';
 import '../models/country.dart';
 import '../models/passport_stamp.dart';
 import '../models/postcard.dart';
+import 'countries/australia_data.dart';
 import 'countries/brazil_data.dart';
 import 'countries/china_data.dart';
+import 'countries/egypt_data.dart';
 import 'countries/france_data.dart';
+import 'countries/germany_data.dart';
+import 'countries/greece_data.dart';
+import 'countries/india_data.dart';
+import 'countries/indonesia_data.dart';
 import 'countries/italy_data.dart';
 import 'countries/japan_data.dart';
 import 'countries/korea_data.dart';
+import 'countries/mexico_data.dart';
 import 'countries/morocco_data.dart';
 import 'countries/pakistan_data.dart';
+import 'countries/peru_data.dart';
+import 'countries/portugal_data.dart';
+import 'countries/south_africa_data.dart';
 import 'countries/spain_data.dart';
+import 'countries/switzerland_data.dart';
+import 'countries/thailand_data.dart';
 import 'countries/turkiye_data.dart';
+import 'countries/uae_data.dart';
+import 'countries/uk_data.dart';
+import 'countries/vietnam_data.dart';
 
 class CultureData {
+  /// Returns all 25 countries (used to seed Firestore & as offline fallback).
   static List<Country> getCountries() {
     return [
       JapanData.getCountry(),
@@ -26,6 +42,21 @@ class CultureData {
       SpainData.getCountry(),
       BrazilData.getCountry(),
       PakistanData.getCountry(),
+      ThailandData.getCountry(),
+      IndiaData.getCountry(),
+      IndonesiaData.getCountry(),
+      VietnamData.getCountry(),
+      EgyptData.getCountry(),
+      SouthAfricaData.getCountry(),
+      UaeData.getCountry(),
+      GreeceData.getCountry(),
+      UkData.getCountry(),
+      GermanyData.getCountry(),
+      SwitzerlandData.getCountry(),
+      PortugalData.getCountry(),
+      MexicoData.getCountry(),
+      PeruData.getCountry(),
+      AustraliaData.getCountry(),
     ];
   }
 
@@ -42,7 +73,7 @@ class CultureData {
       ExplorerBadge(
         id: 'b2',
         title: 'Asia Master',
-        subtitle: 'Explore Japan, Korea & China',
+        subtitle: 'Explore Japan, Korea, China & Thailand',
         icon: Icons.temple_buddhist_rounded,
         color: const Color(0xFFF4A261),
         isUnlocked: false,
@@ -50,7 +81,7 @@ class CultureData {
       ExplorerBadge(
         id: 'b3',
         title: 'European Voyager',
-        subtitle: 'Discover Italy, France & Spain',
+        subtitle: 'Discover Italy, France, Greece & UK',
         icon: Icons.castle_rounded,
         color: const Color(0xFF2A9D8F),
         isUnlocked: false,
@@ -92,7 +123,7 @@ class CultureData {
         stampTitle: 'JAPAN · 85',
         stickerIcon: '🌸',
         message: 'Wish you were here! Quiet bamboo rituals and spring sakura blossoms in Kyoto.',
-        sender: 'Alex Morgan',
+        sender: 'CulturePop Explorer',
         date: DateTime.now().subtract(const Duration(days: 2)),
       ),
     ];

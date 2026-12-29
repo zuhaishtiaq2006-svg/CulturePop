@@ -42,7 +42,9 @@ class TraditionsScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
-                color: country.primaryColor,
+                color: isDark
+                    ? Color.lerp(country.primaryColor, Colors.white, 0.45)
+                    : country.primaryColor,
                 letterSpacing: 1.2,
               ),
             ),

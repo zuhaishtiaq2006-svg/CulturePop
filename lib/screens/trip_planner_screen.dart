@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/country.dart';
+import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
 import '../theme/app_theme.dart';
 
 class TripPlannerScreen extends StatefulWidget {
@@ -14,6 +16,36 @@ class TripPlannerScreen extends StatefulWidget {
 class _TripPlannerScreenState extends State<TripPlannerScreen> {
   int _selectedDuration = 3; // 3 or 7 days
   final Set<String> _completedItems = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadChecklist();
+  }
+
+  Future<void> _loadChecklist() async {
+    final uid = AuthService.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final saved =
+          await FirestoreService.instance.loadChecklist(uid, widget.country.id);
+      if (!mounted) return;
+      setState(() {
+        _completedItems
+          ..clear()
+          ..addAll(saved);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveChecklist() async {
+    final uid = AuthService.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      await FirestoreService.instance
+          .saveChecklist(uid, widget.country.id, _completedItems);
+    } catch (_) {}
+  }
 
   List<Map<String, dynamic>> _getItinerary(int days) {
     final country = widget.country;
@@ -325,18 +357,22 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                               ),
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColors.darkCardBorder : AppColors.slate100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '📍 $cityName',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.getText(context),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: isDark ? AppColors.darkCardBorder : AppColors.slate100,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '📍 $cityName',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.getText(context),
+                                ),
                               ),
                             ),
                           ),
@@ -368,6 +404,7 @@ class _TripPlannerScreenState extends State<TripPlannerScreen> {
                                   _completedItems.add(key);
                                 }
                               });
+                              _saveChecklist();
                             },
                             borderRadius: BorderRadius.circular(10),
                             child: Row(
