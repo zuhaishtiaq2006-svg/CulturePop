@@ -9,6 +9,7 @@ import 'phrases_screen.dart';
 import 'traditions_screen.dart';
 import 'quiz_screen.dart';
 import 'postcard_studio_screen.dart';
+import 'budget_calculator_screen.dart';
 
 class CountryJournalScreen extends StatelessWidget {
   final Country country;
@@ -94,44 +95,65 @@ class CountryJournalScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
+                color: isDark ? AppColors.darkCard : null,
                 gradient: LinearGradient(
-                  colors: [
-                    country.primaryColor.withValues(alpha: 0.12),
-                    country.accentColor.withValues(alpha: 0.15),
-                  ],
+                  colors: isDark
+                      ? [
+                          country.primaryColor.withValues(alpha: 0.24),
+                          AppColors.darkCard,
+                        ]
+                      : [
+                          country.primaryColor.withValues(alpha: 0.12),
+                          country.accentColor.withValues(alpha: 0.15),
+                        ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: country.primaryColor.withValues(alpha: 0.2)),
+                border: Border.all(
+                  color: isDark
+                      ? country.primaryColor.withValues(alpha: 0.42)
+                      : country.primaryColor.withValues(alpha: 0.2),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: country.primaryColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '${country.flagEmoji} A little escape to ${country.name}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: country.primaryColor,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            '${country.flagEmoji} A little escape to ${country.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
-                      const Spacer(),
-                      Text(
-                        country.nativeName,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navyInk.withValues(alpha: 0.7),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          country.nativeName,
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? AppColors.darkTextPrimary.withValues(alpha: 0.85)
+                                : AppColors.navyInk.withValues(alpha: 0.7),
+                          ),
                         ),
                       ),
                     ],
@@ -139,19 +161,19 @@ class CountryJournalScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Text(
                     'Welcome to ${country.name}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
-                      color: AppColors.navyInk,
+                      color: AppColors.getText(context),
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     country.fullDescription,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       height: 1.5,
-                      color: AppColors.navySoft,
+                      color: isDark ? AppColors.darkTextSecondary : AppColors.navySoft,
                     ),
                   ),
                 ],
@@ -161,23 +183,28 @@ class CountryJournalScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Portals Header
-            const Row(
+            Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Follow your curiosity',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.navyInk,
+                Expanded(
+                  child: Text(
+                    'Follow your curiosity',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.getText(context),
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 Text(
-                  '8 discoveries ✦',
+                  '9 discoveries ✦',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.coral,
+                    color: AppColors.getCoral(context),
                   ),
                 ),
               ],
@@ -327,26 +354,46 @@ class CountryJournalScreen extends StatelessWidget {
               ),
             ),
 
+            const SizedBox(height: 12),
+
+            // 9. Trip Budget & Currency Calculator
+            _buildDiscoveryPortal(
+              context,
+              icon: Icons.currency_exchange_rounded,
+              category: 'Budget & Safety',
+              title: 'Plan Your Budget',
+              subtitle: 'Live PKR/USD converter, daily cost & emergency tips',
+              color: const Color(0xFF0EA5E9),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => BudgetCalculatorScreen(country: country),
+                ),
+              ),
+            ),
+
             const SizedBox(height: 24),
 
             // Bottom Note
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDark ? AppColors.darkCard : Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.creamAccent),
+                border: Border.all(
+                  color: isDark ? AppColors.darkCardBorder : AppColors.creamAccent,
+                ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.auto_awesome, color: AppColors.coral, size: 20),
-                  SizedBox(width: 12),
+                  Icon(Icons.auto_awesome, color: AppColors.getCoral(context), size: 20),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'A starting point, not the whole story. Every region has something new to share.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.navyLight,
+                        color: AppColors.getSubtext(context),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
