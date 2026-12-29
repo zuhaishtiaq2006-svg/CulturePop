@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/country.dart';
 import '../theme/app_theme.dart';
 import '../utils/map_helper.dart';
+import '../viewmodels/explore_view_model.dart';
 import '../widgets/app_network_image.dart';
 import 'country_journal_screen.dart';
 
-class ExploreScreen extends StatefulWidget {
+class ExploreScreen extends StatelessWidget {
   final List<Country> countries;
   final Function(Country) onToggleBookmark;
 
@@ -16,33 +18,11 @@ class ExploreScreen extends StatefulWidget {
   });
 
   @override
-  State<ExploreScreen> createState() => _ExploreScreenState();
-}
-
-class _ExploreScreenState extends State<ExploreScreen> {
-  String _searchQuery = '';
-  int _selectedFilterIndex = 0;
-  final List<String> _filters = ['All', 'Asia', 'Europe', 'Africa', 'Americas', 'Favorites'];
-
-  List<Country> get _filteredCountries {
-    return widget.countries.where((c) {
-      final matchesSearch = c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          c.motto.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          c.cities.any((city) => city.name.toLowerCase().contains(_searchQuery.toLowerCase()));
-
-      if (!matchesSearch) return false;
-
-      if (_selectedFilterIndex == 0) return true;
-      if (_selectedFilterIndex == _filters.length - 1) return c.isBookmarked;
-      final selectedContinent = _filters[_selectedFilterIndex];
-      return c.continent.equalsIgnoreCase(selectedContinent);
-    }).toList();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final list = _filteredCountries;
+    final vm = context.watch<ExploreViewModel>();
+    final list = vm.filterCountries(countries);
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    const filters = ExploreViewModel.filters;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -104,7 +84,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ],
                 ),
                 child: TextField(
-                  onChanged: (val) => setState(() => _searchQuery = val),
+                  onChanged: vm.setSearchQuery,
                   style: TextStyle(fontSize: 14, color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk),
                   decoration: InputDecoration(
                     hintText: 'Find a country, city or dish…',
@@ -127,27 +107,33 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 height: 36,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: _filters.length,
+                  itemCount: filters.length,
                   separatorBuilder: (context, index) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    final isSelected = _selectedFilterIndex == index;
+                    final isSelected = vm.selectedFilterIndex == index;
                     return GestureDetector(
-                      onTap: () => setState(() => _selectedFilterIndex = index),
+                      onTap: () => vm.setFilterIndex(index),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.navyInk : Colors.white,
+                          color: isSelected
+                              ? (isDark ? AppColors.darkCoral : AppColors.navyInk)
+                              : (isDark ? AppColors.darkCard : Colors.white),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: isSelected ? AppColors.navyInk : AppColors.creamAccent,
+                            color: isSelected
+                                ? (isDark ? AppColors.darkCoral : AppColors.navyInk)
+                                : (isDark ? AppColors.darkCardBorder : AppColors.creamAccent),
                           ),
                         ),
                         child: Center(
                           child: Text(
-                            _filters[index],
+                            filters[index],
                             style: TextStyle(
-                              color: isSelected ? Colors.white : AppColors.navyLight,
+                              color: isSelected
+                                  ? Colors.white
+                                  : (isDark ? AppColors.darkTextSecondary : AppColors.navyLight),
                               fontSize: 12,
                               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                             ),
@@ -165,14 +151,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Find your next little obsession',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.navyInk,
+                  Expanded(
+                    child: Text(
+                      'Find your next little obsession',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.getText(context),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '${list.length} countries',
                     style: const TextStyle(
@@ -204,27 +195,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppColors.creamAccent.withValues(alpha: 0.5),
+                  color: isDark
+                      ? AppColors.darkCard
+                      : AppColors.creamAccent.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppColors.creamAccent),
+                  border: Border.all(
+                    color: isDark ? AppColors.darkCardBorder : AppColors.creamAccent,
+                  ),
                 ),
-                child: const Column(
+                child: Column(
                   children: [
                     Text(
                       'No plane ticket needed ✈️',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.navyInk,
+                        color: AppColors.getText(context),
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'Follow a flavor, a song or a tiny tradition. Your next discovery can start anywhere.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.navyLight,
+                        color: AppColors.getSubtext(context),
                         height: 1.45,
                       ),
                     ),
@@ -249,10 +244,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           MaterialPageRoute(
             builder: (context) => CountryJournalScreen(
               country: country,
-              onToggleBookmark: (c) {
-                widget.onToggleBookmark(c);
-                setState(() {});
-              },
+              onToggleBookmark: onToggleBookmark,
             ),
           ),
         );
@@ -302,8 +294,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: isDark
+                                ? AppColors.darkBackground.withValues(alpha: 0.85)
+                                : Colors.white.withValues(alpha: 0.9),
                             shape: BoxShape.circle,
+                            border: isDark
+                                ? Border.all(color: AppColors.darkCardBorder)
+                                : null,
                           ),
                           child: const Icon(
                             Icons.map_rounded,
@@ -314,15 +311,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                       const SizedBox(width: 8),
                       GestureDetector(
-                        onTap: () {
-                          widget.onToggleBookmark(country);
-                          setState(() {});
-                        },
+                        onTap: () => onToggleBookmark(country),
                         child: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: isDark
+                                ? AppColors.darkBackground.withValues(alpha: 0.85)
+                                : Colors.white.withValues(alpha: 0.9),
                             shape: BoxShape.circle,
+                            border: isDark
+                                ? Border.all(color: AppColors.darkCardBorder)
+                                : null,
                           ),
                           child: Icon(
                             country.isBookmarked
@@ -330,8 +329,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 : Icons.bookmark_border_rounded,
                             size: 18,
                             color: country.isBookmarked
-                                ? AppColors.coral
-                                : AppColors.navyInk,
+                                ? AppColors.getCoral(context)
+                                : AppColors.getText(context),
                           ),
                         ),
                       ),
@@ -376,18 +375,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        '${country.flagEmoji} ${country.name}',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk,
+                      Expanded(
+                        child: Text(
+                          '${country.flagEmoji} ${country.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                            color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: country.primaryColor.withValues(alpha: 0.1),
+                          color: isDark
+                              ? country.primaryColor.withValues(alpha: 0.28)
+                              : country.primaryColor.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -395,7 +401,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: country.primaryColor,
+                            color: isDark
+                                ? Color.lerp(country.primaryColor, Colors.white, 0.45)
+                                : country.primaryColor,
                           ),
                         ),
                       ),
@@ -404,23 +412,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   const SizedBox(height: 6),
                   Text(
                     country.motto,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: AppColors.navyLight,
+                      color: AppColors.getSubtext(context),
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      _buildTagPill('🍽️ ${country.foods.length} Flavors'),
-                      const SizedBox(width: 6),
-                      _buildTagPill('🎉 ${country.festivals.length} Festivals'),
-                      const SizedBox(width: 6),
-                      _buildTagPill('👘 Attire'),
-                      const Spacer(),
-                      const Icon(Icons.arrow_forward_ios_rounded,
-                          size: 14, color: AppColors.coral),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _buildTagPill(context, '🍽️ ${country.foods.length} Flavors'),
+                            _buildTagPill(context, '🎉 ${country.festivals.length} Festivals'),
+                            _buildTagPill(context, '👘 ${country.clothes.length} Attire'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Icon(Icons.arrow_forward_ios_rounded,
+                          size: 14, color: AppColors.getCoral(context)),
                     ],
                   ),
                 ],
@@ -432,19 +446,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildTagPill(String label) {
+  Widget _buildTagPill(BuildContext context, String label) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.creamAccent.withValues(alpha: 0.6),
+        color: isDark
+            ? AppColors.darkCardBorder.withValues(alpha: 0.85)
+            : AppColors.creamAccent.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w700,
-          color: AppColors.navyInk,
+          color: AppColors.getText(context),
         ),
       ),
     );

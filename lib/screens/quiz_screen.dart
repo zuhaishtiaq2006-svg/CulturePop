@@ -1,70 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/country.dart';
 import '../theme/app_theme.dart';
+import '../viewmodels/app_view_model.dart';
+import '../viewmodels/quiz_view_model.dart';
 
-class QuizScreen extends StatefulWidget {
+class QuizScreen extends StatelessWidget {
   final Country country;
 
   const QuizScreen({super.key, required this.country});
 
   @override
-  State<QuizScreen> createState() => _QuizScreenState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<QuizViewModel>(
+      create: (_) => QuizViewModel(country: country),
+      child: _QuizView(country: country),
+    );
+  }
 }
 
-class _QuizScreenState extends State<QuizScreen> {
-  int _currentQuestionIndex = 0;
-  int? _selectedOptionIndex;
-  bool _hasCheckedAnswer = false;
-  int _score = 0;
-  bool _isQuizCompleted = false;
+class _QuizView extends StatelessWidget {
+  final Country country;
 
-  void _onSelectOption(int index) {
-    if (_hasCheckedAnswer) return;
-    setState(() {
-      _selectedOptionIndex = index;
-    });
-  }
-
-  void _checkAnswer() {
-    if (_selectedOptionIndex == null || _hasCheckedAnswer) return;
-
-    final question = widget.country.quiz[_currentQuestionIndex];
-    final isCorrect = _selectedOptionIndex == question.correctIndex;
-
-    setState(() {
-      _hasCheckedAnswer = true;
-      if (isCorrect) {
-        _score++;
-      }
-    });
-  }
-
-  void _nextQuestion() {
-    if (_currentQuestionIndex < widget.country.quiz.length - 1) {
-      setState(() {
-        _currentQuestionIndex++;
-        _selectedOptionIndex = null;
-        _hasCheckedAnswer = false;
-      });
-    } else {
-      setState(() {
-        _isQuizCompleted = true;
-        widget.country.isStampCollected = true;
-      });
-    }
-  }
+  const _QuizView({required this.country});
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<QuizViewModel>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (_isQuizCompleted) {
-      return _buildCelebrationScreen();
+    if (vm.isQuizCompleted) {
+      return _buildCelebrationScreen(context, vm);
     }
 
-    final question = widget.country.quiz[_currentQuestionIndex];
-    final totalQuestions = widget.country.quiz.length;
-    final progress = (_currentQuestionIndex + 1) / totalQuestions;
+    final question = vm.currentQuestion;
+    final totalQuestions = vm.totalQuestions;
+    final progress = vm.progress;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -77,7 +48,7 @@ class _QuizScreenState extends State<QuizScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          '${widget.country.name} Culture Quiz',
+          '${country.name} Culture Quiz',
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w900,
@@ -116,7 +87,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Question ${_currentQuestionIndex + 1} of $totalQuestions',
+                    'Question ${vm.currentQuestionIndex + 1} of $totalQuestions',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
@@ -124,7 +95,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     ),
                   ),
                   Text(
-                    'Score: $_score',
+                    'Score: ${vm.score}',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
@@ -164,14 +135,14 @@ class _QuizScreenState extends State<QuizScreen> {
               // Options
               ...List.generate(question.options.length, (index) {
                 final optionText = question.options[index];
-                final isSelected = _selectedOptionIndex == index;
+                final isSelected = vm.selectedOptionIndex == index;
                 final isCorrectOption = index == question.correctIndex;
 
                 Color borderColor = isDark ? AppColors.darkCardBorder : AppColors.creamAccent;
                 Color bgColor = isDark ? AppColors.darkCard : Colors.white;
                 Color textColor = AppColors.getText(context);
 
-                if (_hasCheckedAnswer) {
+                if (vm.hasCheckedAnswer) {
                   if (isCorrectOption) {
                     borderColor = AppColors.mint;
                     bgColor = isDark ? const Color(0xFF133B34) : AppColors.mintLight;
@@ -192,7 +163,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12.0),
                   child: GestureDetector(
-                    onTap: () => _onSelectOption(index),
+                    onTap: () => vm.selectOption(index),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       decoration: BoxDecoration(
@@ -200,7 +171,7 @@ class _QuizScreenState extends State<QuizScreen> {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: borderColor,
-                          width: isSelected || (_hasCheckedAnswer && isCorrectOption) ? 2 : 1,
+                          width: isSelected || (vm.hasCheckedAnswer && isCorrectOption) ? 2 : 1,
                         ),
                         boxShadow: [
                           BoxShadow(
@@ -247,9 +218,9 @@ class _QuizScreenState extends State<QuizScreen> {
                               ),
                             ),
                           ),
-                          if (_hasCheckedAnswer && isCorrectOption)
+                          if (vm.hasCheckedAnswer && isCorrectOption)
                             const Icon(Icons.check_circle_rounded, color: AppColors.mint, size: 22)
-                          else if (_hasCheckedAnswer && isSelected && !isCorrectOption)
+                          else if (vm.hasCheckedAnswer && isSelected && !isCorrectOption)
                             const Icon(Icons.cancel_rounded, color: Colors.redAccent, size: 22),
                         ],
                       ),
@@ -261,16 +232,16 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(height: 16),
 
               // Feedback Explanation Banner
-              if (_hasCheckedAnswer) ...[
+              if (vm.hasCheckedAnswer) ...[
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: _selectedOptionIndex == question.correctIndex
+                    color: vm.selectedOptionIndex == question.correctIndex
                         ? (isDark ? const Color(0xFF133B34) : AppColors.mintLight)
                         : (isDark ? const Color(0xFF3B1A1A) : const Color(0xFFFFF1F1)),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: _selectedOptionIndex == question.correctIndex
+                      color: vm.selectedOptionIndex == question.correctIndex
                           ? AppColors.mint.withValues(alpha: 0.4)
                           : Colors.redAccent.withValues(alpha: 0.3),
                     ),
@@ -281,13 +252,13 @@ class _QuizScreenState extends State<QuizScreen> {
                       Row(
                         children: [
                           Text(
-                            _selectedOptionIndex == question.correctIndex
+                            vm.selectedOptionIndex == question.correctIndex
                                 ? '✨ That’s right! A little culture magic.'
                                 : '💡 Good try! Here’s the story:',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w900,
-                              color: _selectedOptionIndex == question.correctIndex
+                              color: vm.selectedOptionIndex == question.correctIndex
                                   ? (isDark ? const Color(0xFF5EEAD4) : const Color(0xFF1B6B5F))
                                   : Colors.redAccent,
                             ),
@@ -314,9 +285,22 @@ class _QuizScreenState extends State<QuizScreen> {
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: _selectedOptionIndex == null
+                  onPressed: vm.selectedOptionIndex == null
                       ? null
-                      : (_hasCheckedAnswer ? _nextQuestion : _checkAnswer),
+                      : () async {
+                          if (vm.hasCheckedAnswer) {
+                            final wasLast =
+                                vm.currentQuestionIndex == totalQuestions - 1;
+                            await vm.nextQuestion();
+                            if (wasLast && context.mounted) {
+                              context
+                                  .read<AppViewModel>()
+                                  .unlockPassportStamp(country.id);
+                            }
+                          } else {
+                            vm.checkAnswer();
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.coral,
                     disabledBackgroundColor: isDark ? AppColors.darkCardBorder : AppColors.creamAccent,
@@ -327,8 +311,8 @@ class _QuizScreenState extends State<QuizScreen> {
                     ),
                   ),
                   child: Text(
-                    _hasCheckedAnswer
-                        ? (_currentQuestionIndex == totalQuestions - 1
+                    vm.hasCheckedAnswer
+                        ? (vm.currentQuestionIndex == totalQuestions - 1
                             ? 'See My Results ➔'
                             : 'Continue ➔')
                         : 'Check Answer',
@@ -350,7 +334,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   // Celebration Screen
-  Widget _buildCelebrationScreen() {
+  Widget _buildCelebrationScreen(BuildContext context, QuizViewModel vm) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -415,7 +399,7 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(height: 12),
 
               Text(
-                'A few new stories. A whole lot of curiosity. ${widget.country.name} looks good in your journal.',
+                'A few new stories. A whole lot of curiosity. ${country.name} looks good in your journal.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -447,7 +431,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 child: Column(
                   children: [
                     Text(
-                      '$_score / ${widget.country.quiz.length}',
+                      '${vm.score} / ${country.quiz.length}',
                       style: const TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.w900,
@@ -484,7 +468,7 @@ class _QuizScreenState extends State<QuizScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Stamp Collected! ${widget.country.name} ${widget.country.flagEmoji} added to your World Passport!',
+                                'Stamp Collected! ${country.name} ${country.flagEmoji} added to your World Passport!',
                                 style: const TextStyle(fontWeight: FontWeight.w800),
                               ),
                             ),
@@ -498,7 +482,7 @@ class _QuizScreenState extends State<QuizScreen> {
                   },
                   icon: const Icon(Icons.verified_rounded, size: 20),
                   label: Text(
-                    'Add ${widget.country.name} to Passport',
+                    'Add ${country.name} to Passport',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
@@ -519,7 +503,7 @@ class _QuizScreenState extends State<QuizScreen> {
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(
-                  'Keep exploring ${widget.country.name}',
+                  'Keep exploring ${country.name}',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
