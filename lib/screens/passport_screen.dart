@@ -1,6 +1,9 @@
+import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/country.dart';
 import '../models/passport_stamp.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'country_journal_screen.dart';
 
@@ -8,13 +11,23 @@ class PassportScreen extends StatelessWidget {
   final List<Country> countries;
   final List<ExplorerBadge> badges;
   final VoidCallback onNavigateToExplore;
+  final String avatarEmoji;
+  final Uint8List? avatarBytes;
 
   const PassportScreen({
     super.key,
     required this.countries,
     required this.badges,
     required this.onNavigateToExplore,
+    this.avatarEmoji = '🧭',
+    this.avatarBytes,
   });
+
+  String get _passportHolderName {
+    final name = AuthService.instance.currentUser?.displayName?.trim();
+    if (name != null && name.isNotEmpty) return name.toUpperCase();
+    return 'EXPLORER';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -115,34 +128,67 @@ class PassportScreen extends StatelessWidget {
                     const SizedBox(height: 20),
                     Center(
                       child: Container(
-                        width: 72,
-                        height: 72,
+                        width: 78,
+                        height: 78,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: AppColors.gold.withValues(alpha: 0.5), width: 1.5),
+                          gradient: const LinearGradient(
+                            colors: [AppColors.coral, AppColors.peach, AppColors.gold],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          border: Border.all(
+                            color: AppColors.gold.withValues(alpha: 0.85),
+                            width: 2.2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.gold.withValues(alpha: 0.25),
+                              blurRadius: 16,
+                            ),
+                          ],
                         ),
-                        child: const Center(
-                          child: Icon(Icons.public_rounded, size: 42, color: AppColors.gold),
-                        ),
+                        child: avatarBytes != null
+                            ? ClipOval(
+                                child: Image.memory(
+                                  avatarBytes!,
+                                  width: 78,
+                                  height: 78,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Center(
+                                child: Text(
+                                  avatarEmoji,
+                                  style: const TextStyle(fontSize: 34),
+                                ),
+                              ),
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'ALEX MORGAN',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.5,
+                    const SizedBox(height: 18),
+                    Center(
+                      child: Text(
+                        _passportHolderName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 1.4,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${collectedCountries.length} / ${countries.length} countries explored',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                    Center(
+                      child: Text(
+                        '${collectedCountries.length} / ${countries.length} countries explored',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -159,20 +205,30 @@ class PassportScreen extends StatelessWidget {
                 ),
               ),
 
+              const SizedBox(height: 24),
+
+              // Continent Progress Rings
+              _buildContinentRingsSection(context, isDark),
+
               const SizedBox(height: 26),
 
               // Stamps Section Title
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Little places, big memories',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.navyInk,
+                  Expanded(
+                    child: Text(
+                      'Little places, big memories',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.getText(context),
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '${collectedCountries.length} Collected',
                     style: const TextStyle(
@@ -276,12 +332,12 @@ class PassportScreen extends StatelessWidget {
               const SizedBox(height: 24),
 
               // Achievement Badges
-              const Text(
+              Text(
                 'Achievement Badges',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.navyInk,
+                  color: AppColors.getText(context),
                 ),
               ),
               const SizedBox(height: 12),
@@ -298,12 +354,12 @@ class PassportScreen extends StatelessWidget {
                       width: 130,
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? AppColors.darkCard : Colors.white,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: badge.isUnlocked
-                              ? badge.color.withValues(alpha: 0.4)
-                              : AppColors.creamAccent,
+                              ? badge.color.withValues(alpha: 0.5)
+                              : (isDark ? AppColors.darkCardBorder : AppColors.creamAccent),
                         ),
                       ),
                       child: Column(
@@ -311,7 +367,9 @@ class PassportScreen extends StatelessWidget {
                         children: [
                           Icon(
                             badge.icon,
-                            color: badge.isUnlocked ? badge.color : AppColors.navyLight.withValues(alpha: 0.5),
+                            color: badge.isUnlocked
+                                ? badge.color
+                                : AppColors.getSubtext(context).withValues(alpha: 0.55),
                             size: 26,
                           ),
                           const SizedBox(height: 6),
@@ -323,7 +381,9 @@ class PassportScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
-                              color: badge.isUnlocked ? AppColors.navyInk : AppColors.navyLight,
+                              color: badge.isUnlocked
+                                  ? AppColors.getText(context)
+                                  : AppColors.getSubtext(context),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -332,7 +392,9 @@ class PassportScreen extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 8,
                               fontWeight: FontWeight.w900,
-                              color: badge.isUnlocked ? badge.color : AppColors.navyLight,
+                              color: badge.isUnlocked
+                                  ? badge.color
+                                  : AppColors.getSubtext(context),
                             ),
                           ),
                         ],
@@ -371,4 +433,385 @@ class PassportScreen extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildContinentRingsSection(BuildContext context, bool isDark) {
+    final specs = <({String name, String emoji, Color color})>[
+      (name: 'Asia', emoji: '🌏', color: AppColors.coral),
+      (name: 'Europe', emoji: '🌍', color: AppColors.sky),
+      (name: 'Africa', emoji: '🦁', color: AppColors.gold),
+      (name: 'Americas', emoji: '🌎', color: AppColors.mint),
+      (name: 'Oceania', emoji: '🦘', color: AppColors.lavender),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                'Continent Progress',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.getText(context),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Tap a ring',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.getSubtext(context),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 128,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: specs.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final spec = specs[index];
+              final items = countries
+                  .where((c) =>
+                      c.continent.toLowerCase() == spec.name.toLowerCase())
+                  .toList();
+              final done = items.where((c) => c.isStampCollected).length;
+              final total = items.length;
+              final progress = total == 0 ? 0.0 : done / total;
+              final pct = (progress * 100).round();
+
+              return GestureDetector(
+                onTap: () => _showContinentCountriesSheet(
+                  context,
+                  spec.name,
+                  spec.emoji,
+                  spec.color,
+                  items,
+                ),
+                child: Container(
+                  width: 102,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkCard : Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: done > 0
+                          ? spec.color.withValues(alpha: 0.45)
+                          : (isDark
+                              ? AppColors.darkCardBorder
+                              : AppColors.creamAccent),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.25)
+                            : AppColors.navyInk.withValues(alpha: 0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 58,
+                        height: 58,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CustomPaint(
+                              size: const Size(58, 58),
+                              painter: _ContinentRingPainter(
+                                progress: progress,
+                                color: spec.color,
+                                trackColor: isDark
+                                    ? AppColors.darkCardBorder
+                                    : AppColors.creamAccent,
+                              ),
+                            ),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  spec.emoji,
+                                  style: const TextStyle(fontSize: 16),
+                                ),
+                                Text(
+                                  '$pct%',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w900,
+                                    color: spec.color,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        spec.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.getText(context),
+                        ),
+                      ),
+                      Text(
+                        '$done / $total',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.getSubtext(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showContinentCountriesSheet(
+    BuildContext context,
+    String name,
+    String emoji,
+    Color color,
+    List<Country> items,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final done = items.where((c) => c.isStampCollected).length;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? AppColors.darkCard : Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.darkCardBorder
+                          : AppColors.creamAccent,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Text(emoji, style: const TextStyle(fontSize: 28)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.getText(sheetContext),
+                            ),
+                          ),
+                          Text(
+                            '$done of ${items.length} countries stamped',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Text(
+                      'More countries coming soon!',
+                      style: TextStyle(color: AppColors.getSubtext(sheetContext)),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 340),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (_, idx) {
+                        final c = items[idx];
+                        final stamped = c.isStampCollected;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => CountryJournalScreen(
+                                  country: c,
+                                  onToggleBookmark: (_) {},
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isDark
+                                  ? AppColors.darkBackground
+                                  : AppColors.warmCream,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: stamped
+                                    ? color.withValues(alpha: 0.45)
+                                    : (isDark
+                                        ? AppColors.darkCardBorder
+                                        : AppColors.creamAccent),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Text(c.flagEmoji,
+                                    style: const TextStyle(fontSize: 22)),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    c.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.getText(sheetContext),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: stamped
+                                        ? color.withValues(alpha: 0.16)
+                                        : (isDark
+                                            ? AppColors.darkCardBorder
+                                            : AppColors.creamAccent),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    stamped ? 'STAMPED ✓' : 'EXPLORE',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                      color: stamped
+                                          ? color
+                                          : AppColors.getSubtext(sheetContext),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ContinentRingPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+  final Color trackColor;
+
+  _ContinentRingPainter({
+    required this.progress,
+    required this.color,
+    required this.trackColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.shortestSide - 6) / 2;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.2
+      ..strokeCap = StrokeCap.round;
+
+    final progressPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.2
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+    if (progress > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -pi / 2,
+        2 * pi * progress.clamp(0.0, 1.0),
+        false,
+        progressPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ContinentRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.color != color ||
+      oldDelegate.trackColor != trackColor;
 }
