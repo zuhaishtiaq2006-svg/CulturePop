@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/country.dart';
+import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/recipe_section.dart';
 
 class FoodScreen extends StatefulWidget {
   final Country country;
@@ -92,11 +95,21 @@ class _FoodScreenState extends State<FoodScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {
+                          onTap: () async {
+                            final nextVal = !food.isFavorite;
                             setState(() {
-                              food.isFavorite = !food.isFavorite;
+                              food.isFavorite = nextVal;
                             });
                             setSheetState(() {});
+                            final uid = AuthService.instance.currentUser?.uid;
+                            if (uid != null) {
+                              await FirestoreService.instance.setFavoriteFood(
+                                uid,
+                                widget.country.id,
+                                food.name,
+                                nextVal,
+                              );
+                            }
                           },
                           child: Container(
                             padding: const EdgeInsets.all(10),
@@ -172,6 +185,9 @@ class _FoodScreenState extends State<FoodScreen> {
                         );
                       }).toList(),
                     ),
+                    const SizedBox(height: 20),
+                    // Interactive Step-by-Step Recipe
+                    RecipeSection(food: food, country: widget.country),
                     const SizedBox(height: 20),
                     // Table Etiquette Card in Modal
                     Container(
@@ -277,7 +293,9 @@ class _FoodScreenState extends State<FoodScreen> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
-                color: widget.country.primaryColor,
+                color: isDark
+                    ? Color.lerp(widget.country.primaryColor, Colors.white, 0.45)
+                    : widget.country.primaryColor,
                 letterSpacing: 1.2,
               ),
             ),
@@ -414,10 +432,20 @@ class _FoodScreenState extends State<FoodScreen> {
                                 top: 12,
                                 right: 12,
                                 child: GestureDetector(
-                                  onTap: () {
+                                  onTap: () async {
+                                    final nextVal = !food.isFavorite;
                                     setState(() {
-                                      food.isFavorite = !food.isFavorite;
+                                      food.isFavorite = nextVal;
                                     });
+                                    final uid = AuthService.instance.currentUser?.uid;
+                                    if (uid != null) {
+                                      await FirestoreService.instance.setFavoriteFood(
+                                        uid,
+                                        widget.country.id,
+                                        food.name,
+                                        nextVal,
+                                      );
+                                    }
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.all(8),
@@ -467,7 +495,9 @@ class _FoodScreenState extends State<FoodScreen> {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: widget.country.primaryColor,
+                                      color: isDark
+                                          ? Color.lerp(widget.country.primaryColor, Colors.white, 0.45)
+                                          : widget.country.primaryColor,
                                     ),
                                   ),
                                 ],
@@ -491,6 +521,28 @@ class _FoodScreenState extends State<FoodScreen> {
                                   color: isDark ? AppColors.darkTextSecondary : AppColors.navySoft,
                                   height: 1.4,
                                 ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: isDark
+                                          ? AppColors.darkCoralLight
+                                          : AppColors.coralLight,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '📖 Full Recipe Inside →',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.getCoral(context),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
