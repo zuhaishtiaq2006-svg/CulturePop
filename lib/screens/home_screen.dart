@@ -1,23 +1,32 @@
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../main.dart';
 import '../models/country.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_network_image.dart';
+import '../widgets/spin_globe_modal.dart';
 import 'country_journal_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final List<Country> countries;
   final VoidCallback onNavigateToExplore;
   final VoidCallback onNavigateToPassport;
+  final VoidCallback? onNavigateToProfile;
   final Function(Country) onToggleBookmark;
+  final String avatarEmoji;
+  final Uint8List? avatarBytes;
 
   const HomeScreen({
     super.key,
     required this.countries,
     required this.onNavigateToExplore,
     required this.onNavigateToPassport,
+    this.onNavigateToProfile,
     required this.onToggleBookmark,
+    this.avatarEmoji = '🧭',
+    this.avatarBytes,
   });
 
   @override
@@ -82,42 +91,32 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _surpriseMe() {
     if (widget.countries.isEmpty) return;
-    final random = Random();
-    final luckyCountry = widget.countries[random.nextInt(widget.countries.length)];
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            Text(luckyCountry.flagEmoji, style: const TextStyle(fontSize: 20)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Teleporting to ${luckyCountry.name}…',
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
-        backgroundColor: luckyCountry.primaryColor,
-        duration: const Duration(milliseconds: 1400),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
+    showSpinGlobeModal(
+      context,
+      countries: widget.countries,
+      onExploreCountry: _openCountry,
     );
+  }
 
-    Future.delayed(const Duration(milliseconds: 400), () {
-      if (mounted) _openCountry(luckyCountry);
-    });
+  String get _firstName {
+    final full = AuthService.instance.currentUser?.displayName?.trim() ?? '';
+    if (full.isEmpty) return 'Explorer';
+    return full.split(RegExp(r'\s+')).first;
+  }
+
+  Country get _featuredCountry {
+    if (widget.countries.isEmpty) {
+      throw StateError('Countries list is empty');
+    }
+    final now = DateTime.now();
+    final daySeed = now.year * 366 + now.month * 31 + now.day;
+    return widget.countries[daySeed % widget.countries.length];
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final heroCountry = widget.countries.firstWhere(
-      (c) => c.id == 'japan',
-      orElse: () => widget.countries.first,
-    );
+    final heroCountry = _featuredCountry;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.warmCream,
@@ -181,44 +180,53 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             // Left: CulturePop Brand
-            Row(
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isDark ? AppColors.darkCoral : AppColors.coral,
-                      width: 2.2,
-                    ),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
+            Flexible(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
                         color: isDark ? AppColors.darkCoral : AppColors.coral,
+                        width: 2.2,
+                      ),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark ? AppColors.darkCoral : AppColors.coral,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'CulturePop',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk,
-                    letterSpacing: -0.4,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'CulturePop',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+            const SizedBox(width: 8),
 
             // Right: Interactive Theme Toggle Pill + Profile Avatar
             Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 // Theme Toggle Pill
                 GestureDetector(
@@ -258,38 +266,49 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(width: 10),
 
-                // Authentic Explorer Avatar
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkCard : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: (isDark ? AppColors.darkCoral : AppColors.coral).withValues(alpha: 0.35),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isDark
-                            ? Colors.black.withValues(alpha: 0.3)
-                            : AppColors.navyInk.withValues(alpha: 0.08),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+                // Live Circular Explorer Avatar (taps to Profile)
+                GestureDetector(
+                  onTap: widget.onNavigateToProfile,
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [AppColors.coral, AppColors.peach, AppColors.gold],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset(
-                      'assets_png/p3_8_X1.webp',
-                      width: 42,
-                      height: 42,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const Center(
-                        child: Text('🌏', style: TextStyle(fontSize: 18)),
+                      border: Border.all(
+                        color: (isDark ? AppColors.darkCoral : AppColors.coral)
+                            .withValues(alpha: 0.65),
+                        width: 1.6,
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: isDark
+                              ? Colors.black.withValues(alpha: 0.3)
+                              : AppColors.navyInk.withValues(alpha: 0.08),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
+                    child: widget.avatarBytes != null
+                        ? ClipOval(
+                            child: Image.memory(
+                              widget.avatarBytes!,
+                              width: 42,
+                              height: 42,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : Center(
+                            child: Text(
+                              widget.avatarEmoji,
+                              style: const TextStyle(fontSize: 20),
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -299,15 +318,19 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(height: 16),
 
-        // Row 2: Full-width Greeting (Zero overflow!)
+        // Row 2: Full-width Dynamic Greeting (Zero overflow!)
         Row(
           children: [
-            Text(
-              'Hey Explorer! ',
-              style: TextStyle(
-                fontSize: 14,
-                color: isDark ? AppColors.darkCoral : AppColors.coral,
-                fontWeight: FontWeight.w800,
+            Flexible(
+              child: Text(
+                'Hey $_firstName! ',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? AppColors.darkCoral : AppColors.coral,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             const Text('✦', style: TextStyle(color: AppColors.gold, fontSize: 14)),
@@ -364,7 +387,9 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Search 10 countries, cities or dishes…',
+                'Search ${widget.countries.length} countries, cities or dishes…',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: isDark ? AppColors.darkTextSecondary : AppColors.navyLight,
                   fontSize: 13.5,
@@ -463,15 +488,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'CULTURE BITE OF THE DAY ✦',
-                        style: TextStyle(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w900,
-                          color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
-                          letterSpacing: 1.1,
+                      Expanded(
+                        child: Text(
+                          'CULTURE BITE OF THE DAY ✦',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w900,
+                            color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
+                            letterSpacing: 1.1,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 6),
                       Text(
                         quote['country']!,
                         style: const TextStyle(
@@ -600,7 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text('🎲', style: TextStyle(fontSize: 13)),
                       SizedBox(width: 4),
                       Text(
-                        'Surprise',
+                        'Spin',
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -689,15 +719,20 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Popular destinations',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk,
-                letterSpacing: -0.3,
+            Expanded(
+              child: Text(
+                'Popular destinations',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                  color: isDark ? AppColors.darkTextPrimary : AppColors.navyInk,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             GestureDetector(
               onTap: widget.onNavigateToExplore,
               child: Text(
@@ -813,7 +848,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      ' / 195 countries explored',
+                      '$collected / $total countries explored',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -930,17 +965,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ============================================================
-  // 7. CONTINUE EXPLORING SECTION (PDF PAGE 3 DESIGN)
+  // 7. CONTINUE EXPLORING SECTION (DYNAMIC)
   // ============================================================
   Widget _buildContinueExploring(BuildContext context, bool isDark) {
-    final country1 = widget.countries.firstWhere(
-      (c) => c.id == 'japan',
-      orElse: () => widget.countries[0],
-    );
-    final country2 = widget.countries.firstWhere(
-      (c) => c.id == 'korea',
-      orElse: () => widget.countries.length > 3 ? widget.countries[3] : widget.countries[0],
-    );
+    final featuredId = _featuredCountry.id;
+    final candidates = <Country>[
+      ...widget.countries.where(
+        (c) => c.isBookmarked && !c.isStampCollected && c.id != featuredId,
+      ),
+      ...widget.countries.where(
+        (c) => !c.isStampCollected && !c.isBookmarked && c.id != featuredId,
+      ),
+      ...widget.countries.where((c) => c.id != featuredId),
+    ];
+    final seen = <String>{};
+    final picks = <Country>[];
+    for (final c in candidates) {
+      if (seen.add(c.id)) picks.add(c);
+      if (picks.length == 2) break;
+    }
+    if (picks.length < 2 && widget.countries.isNotEmpty) {
+      picks.add(widget.countries.first);
+    }
+
+    final country1 = picks[0];
+    final country2 = picks.length > 1 ? picks[1] : picks[0];
+
+    String badgeFor(Country c) {
+      if (c.isStampCollected) return 'Stamped ✓';
+      if (c.isBookmarked) return 'Saved 📌';
+      return '${c.cities.length} cities';
+    }
+
+    String subtitleFor(Country c) {
+      if (c.isStampCollected) return 'Revisit your memories';
+      if (c.isBookmarked) return 'From your wishlist';
+      return '${c.foods.length} dishes • ${c.phrases.length} phrases';
+    }
+
+    double progressFor(Country c) {
+      if (c.isStampCollected) return 1.0;
+      if (c.isBookmarked) return 0.5;
+      return 0.18;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -961,10 +1028,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: _buildContinueCard(
                 context,
                 country1,
-                '2 of 7 stories',
-                'Your next discovery',
-                AppColors.coral,
-                0.28,
+                badgeFor(country1),
+                subtitleFor(country1),
+                country1.isStampCollected ? AppColors.mint : AppColors.coral,
+                progressFor(country1),
                 isDark,
               ),
             ),
@@ -973,10 +1040,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: _buildContinueCard(
                 context,
                 country2,
-                '4 of 7 stories',
-                'Back to the rhythm',
-                AppColors.lavender,
-                0.57,
+                badgeFor(country2),
+                subtitleFor(country2),
+                country2.isStampCollected ? AppColors.mint : AppColors.lavender,
+                progressFor(country2),
                 isDark,
               ),
             ),
@@ -1023,18 +1090,23 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(country.flagEmoji, style: const TextStyle(fontSize: 26)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: isDark ? 0.25 : 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Text(
-                    storiesCount,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                      color: accentColor,
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: isDark ? 0.25 : 0.15),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      storiesCount,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
                     ),
                   ),
                 ),
@@ -1043,6 +1115,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 10),
             Text(
               country.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
@@ -1052,6 +1126,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 2),
             Text(
               nextUpLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
