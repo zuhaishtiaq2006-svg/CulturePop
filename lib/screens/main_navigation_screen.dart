@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import '../data/culture_data.dart';
-import '../models/country.dart';
-import '../models/passport_stamp.dart';
-import '../models/postcard.dart';
+import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
-import 'home_screen.dart';
+import '../viewmodels/app_view_model.dart';
 import 'explore_screen.dart';
+import 'home_screen.dart';
 import 'passport_screen.dart';
 import 'profile_screen.dart';
 
+/// Main shell View connected to [AppViewModel] via Provider (MVVM).
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
 
@@ -17,85 +16,62 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
-  late List<Country> _countries;
-  late List<ExplorerBadge> _badges;
-  late List<Postcard> _postcards;
-
   @override
   void initState() {
     super.initState();
-    _countries = CultureData.getCountries();
-    _badges = CultureData.getInitialBadges();
-    _postcards = CultureData.getInitialPostcards();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      context.read<AppViewModel>().ensureInitialized();
+    });
   }
 
   void switchTab(int index) {
-    setState(() {
-      _currentIndex = index;
-    });
-  }
-
-  void toggleBookmark(Country country) {
-    setState(() {
-      country.isBookmarked = !country.isBookmarked;
-    });
-  }
-
-  void toggleFoodFavorite(FoodItem food) {
-    setState(() {
-      food.isFavorite = !food.isFavorite;
-    });
-  }
-
-  void addPostcard(Postcard postcard) {
-    setState(() {
-      _postcards.insert(0, postcard);
-    });
-  }
-
-  void unlockPassportStamp(String countryId) {
-    setState(() {
-      for (var c in _countries) {
-        if (c.id == countryId) {
-          c.isStampCollected = true;
-        }
-      }
-    });
+    context.read<AppViewModel>().switchTab(index);
   }
 
   @override
   Widget build(BuildContext context) {
+    final vm = context.watch<AppViewModel>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     final List<Widget> pages = [
       HomeScreen(
-        countries: _countries,
-        onNavigateToExplore: () => switchTab(1),
-        onNavigateToPassport: () => switchTab(2),
-        onToggleBookmark: toggleBookmark,
+        countries: vm.countries,
+        onNavigateToExplore: () => vm.switchTab(1),
+        onNavigateToPassport: () => vm.switchTab(2),
+        onNavigateToProfile: () => vm.switchTab(3),
+        onToggleBookmark: vm.toggleBookmark,
+        avatarEmoji: vm.avatarEmoji,
+        avatarBytes: vm.avatarBytes,
       ),
       ExploreScreen(
-        countries: _countries,
-        onToggleBookmark: toggleBookmark,
+        countries: vm.countries,
+        onToggleBookmark: vm.toggleBookmark,
       ),
       PassportScreen(
-        countries: _countries,
-        badges: _badges,
-        onNavigateToExplore: () => switchTab(1),
+        countries: vm.countries,
+        badges: vm.badges,
+        onNavigateToExplore: () => vm.switchTab(1),
+        avatarEmoji: vm.avatarEmoji,
+        avatarBytes: vm.avatarBytes,
       ),
       ProfileScreen(
-        countries: _countries,
-        badges: _badges,
-        postcards: _postcards,
-        onNavigateToExplore: () => switchTab(1),
+        countries: vm.countries,
+        badges: vm.badges,
+        postcards: vm.postcards,
+        onNavigateToExplore: () => vm.switchTab(1),
+        onUpdatePostcard: vm.updatePostcard,
+        onDeletePostcard: vm.deletePostcard,
+        onSyncDatabase: vm.loadFromFirestore,
+        onProfileUpdated: vm.updateProfileAvatar,
+        isSyncing: vm.isSyncing,
       ),
     ];
-
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.warmCream,
       body: IndexedStack(
-        index: _currentIndex,
+        index: vm.currentIndex,
         children: pages,
       ),
       bottomNavigationBar: Container(
@@ -103,7 +79,8 @@ class MainNavigationScreenState extends State<MainNavigationScreen> {
           color: isDark ? AppColors.darkCard : Colors.white,
           border: isDark
               ? const Border(
-                  top: BorderSide(color: AppColors.darkCardBorder, width: 1))
+                  top: BorderSide(color: AppColors.darkCardBorder, width: 1),
+                )
               : null,
           boxShadow: [
             BoxShadow(
@@ -121,10 +98,10 @@ class MainNavigationScreenState extends State<MainNavigationScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildNavItem(0, Icons.home_rounded, 'Home', isDark),
-                _buildNavItem(1, Icons.explore_rounded, 'Explore', isDark),
-                _buildNavItem(2, Icons.badge_rounded, 'Passport', isDark),
-                _buildNavItem(3, Icons.person_rounded, 'Profile', isDark),
+                _buildNavItem(vm, 0, Icons.home_rounded, 'Home', isDark),
+                _buildNavItem(vm, 1, Icons.explore_rounded, 'Explore', isDark),
+                _buildNavItem(vm, 2, Icons.badge_rounded, 'Passport', isDark),
+                _buildNavItem(vm, 3, Icons.person_rounded, 'Profile', isDark),
               ],
             ),
           ),
@@ -133,11 +110,17 @@ class MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData icon, String label, bool isDark) {
-    final isSelected = _currentIndex == index;
+  Widget _buildNavItem(
+    AppViewModel vm,
+    int index,
+    IconData icon,
+    String label,
+    bool isDark,
+  ) {
+    final isSelected = vm.currentIndex == index;
 
     return GestureDetector(
-      onTap: () => switchTab(index),
+      onTap: () => vm.switchTab(index),
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
