@@ -43,6 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+/android/.gradle/
 
 # Widget Preview related
 .widget_preview/
+
+# Local notes / study guides
+CulturePop_Viva_Guide.html
+CulturePop_Viva_Guide.pdf
+pdf_summary.json
+*.zip
